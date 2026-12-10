@@ -68,6 +68,72 @@ function buildPaperDocuments(notesData) {
   return { documents, activeLinksCount };
 }
 
+/**
+ * Builds normalized V2 Subject (204) and active PYQ Resource (153) payloads
+ * from legacy notes-data.js without altering any existing static data.
+ */
+function buildV2SeedPayloads(notesData) {
+  const subjects = [];
+  const resources = [];
+  let midTermCount = 0;
+  let endTermCount = 0;
+
+  for (const [rawBranch, semesters] of Object.entries(notesData)) {
+    const branch = rawBranch.trim();
+
+    for (const [rawSemester, subjectMap] of Object.entries(semesters)) {
+      const semester = Number(rawSemester);
+
+      for (const [rawSubject, years] of Object.entries(subjectMap)) {
+        const subjectName = rawSubject.trim();
+
+        subjects.push({
+          branch,
+          semester,
+          name: subjectName,
+          code: "",
+          isActive: true,
+        });
+
+        for (const [rawYear, exams] of Object.entries(years)) {
+          const year = Number(rawYear);
+
+          for (const examType of ["Mid Term", "End Term"]) {
+            const url = normalizeLink(exams[examType]);
+            if (!url) continue;
+
+            if (examType === "Mid Term") midTermCount++;
+            if (examType === "End Term") endTermCount++;
+
+            resources.push({
+              branch,
+              semester,
+              subject: subjectName,
+              category: "PYQ",
+              title: `${subjectName} - ${examType} ${year}`,
+              examType,
+              year,
+              storageType: "drive",
+              url,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    subjects,
+    resources,
+    stats: {
+      subjectCount: subjects.length,
+      resourceCount: resources.length,
+      midTermCount,
+      endTermCount,
+    },
+  };
+}
+
 module.exports = {
   LEGACY_DATA_PATH,
   BRANCHES,
@@ -75,4 +141,5 @@ module.exports = {
   loadLegacyNotesData,
   normalizeLink,
   buildPaperDocuments,
+  buildV2SeedPayloads,
 };
