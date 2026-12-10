@@ -2,37 +2,52 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const { connectMongo } = require("./config/db");
 const Paper = require("./models/Paper");
+const Subject = require("./models/Subject");
+const Resource = require("./models/Resource");
 const paperRoutes = require("./routes/paperRoutes");
+const resourceRoutes = require("./routes/resourceRoutes");
+const { UPLOADS_DIR } = require("./middleware/upload");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGO_URI = process.env.MONGO_URI;
 
-// Middleware: allow requests from our future React app and parse JSON bodies.
+// Middleware: allow requests from our React app, parse JSON, and serve uploaded PDFs.
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static(UPLOADS_DIR));
 
 // Health check route to verify server status and database connectivity.
 app.get("/api/health", async (_req, res, next) => {
   try {
     const isConnected = mongoose.connection.readyState === 1;
-    const paperCount = isConnected ? await Paper.countDocuments() : 0;
+    const [paperCount, subjectCount, resourceCount] = isConnected
+      ? await Promise.all([
+          Paper.countDocuments(),
+          Subject.countDocuments(),
+          Resource.countDocuments(),
+        ])
+      : [0, 0, 0];
 
     res.json({
       status: "ok",
       database: isConnected ? "connected" : "disconnected",
       dataSource: isConnected ? "mongodb" : "legacy-fallback",
       paperCount,
+      subjectCount,
+      resourceCount,
     });
   } catch (error) {
     next(error);
   }
 });
 
-// Day 2 REST API routes
+// REST API routes (legacy PYQ routes + V2 multi-category resource routes)
 app.use("/api", paperRoutes);
+app.use("/api", resourceRoutes);
 
 // 404 and centralized error handlers
 app.use(notFoundHandler);
@@ -45,7 +60,7 @@ async function connectDatabase() {
   }
 
   try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+    await connectMongo(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
     console.log("Connected to MongoDB");
   } catch (error) {
     console.warn("MongoDB not connected yet (using legacy fallback data):", error.message);
