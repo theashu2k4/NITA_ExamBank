@@ -8,6 +8,8 @@ const Subject = require("./models/Subject");
 const Resource = require("./models/Resource");
 const paperRoutes = require("./routes/paperRoutes");
 const resourceRoutes = require("./routes/resourceRoutes");
+const authRoutes = require("./routes/authRoutes");
+const subjectRoutes = require("./routes/subjectRoutes");
 const { UPLOADS_DIR } = require("./middleware/upload");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
@@ -45,7 +47,9 @@ app.get("/api/health", async (_req, res, next) => {
   }
 });
 
-// REST API routes (legacy PYQ routes + V2 multi-category resource routes)
+// REST API routes (legacy PYQ routes + V2 auth, subjects, and multi-category resources)
+app.use("/api/auth", authRoutes);
+app.use("/api/subjects", subjectRoutes);
 app.use("/api", paperRoutes);
 app.use("/api", resourceRoutes);
 
