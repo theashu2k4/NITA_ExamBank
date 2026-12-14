@@ -6,8 +6,12 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Forward /api requests from the React dev server to the Express backend.
+      // Forward /api and /uploads requests from the React dev server to Express.
       "/api": {
+        target: process.env.VITE_API_TARGET || "http://localhost:5000",
+        changeOrigin: true,
+      },
+      "/uploads": {
         target: process.env.VITE_API_TARGET || "http://localhost:5000",
         changeOrigin: true,
       },
