@@ -1,57 +1,115 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Header from "./components/Header";
 import FilterControls from "./components/FilterControls";
-import PaperTable from "./components/PaperTable";
+import CategoryTabs from "./components/CategoryTabs";
+import ResourceTable from "./components/ResourceTable";
+import AuthModal from "./components/AuthModal";
+import AdminPanel from "./components/AdminPanel";
 import {
+  deleteResource,
   fetchBranches,
-  fetchSubjects,
-  fetchPapers,
+  fetchCategories,
+  fetchCurrentUser,
+  fetchResources,
+  fetchV2Subjects,
 } from "./api/examBankApi";
+
+const DEFAULT_CATEGORIES = [
+  "PYQ",
+  "Notes",
+  "Assignment",
+  "Class Test",
+  "Lab Manual",
+];
+const TOKEN_STORAGE_KEY = "nita_exambank_token";
 
 export default function App() {
   const [branches, setBranches] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedBranch, setSelectedBranch] = useState("");
   const [selectedSemester, setSelectedSemester] = useState("");
   const [subjects, setSubjects] = useState([]);
   const [selectedSubject, setSelectedSubject] = useState("");
-  const [papers, setPapers] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState("PYQ");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [resources, setResources] = useState([]);
+  const [pagination, setPagination] = useState(null);
 
   const [loadingBranches, setLoadingBranches] = useState(true);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
-  const [loadingPapers, setLoadingPapers] = useState(false);
+  const [loadingResources, setLoadingResources] = useState(false);
   const [error, setError] = useState("");
 
-  // 1. Load branch list once on mount.
+  // Auth & Admin state
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || "");
+  const [user, setUser] = useState(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [editingResource, setEditingResource] = useState(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  // 1. Restore signed-in session if a token is stored.
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      return;
+    }
+
+    let ignore = false;
+    fetchCurrentUser(token)
+      .then((data) => {
+        if (!ignore) setUser(data.user);
+      })
+      .catch(() => {
+        if (!ignore) {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          setToken("");
+          setUser(null);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [token]);
+
+  // 2. Load branches & categories once on mount.
   useEffect(() => {
     let ignore = false;
 
-    async function loadBranches() {
+    async function loadInitialMetadata() {
       try {
         setError("");
-        const data = await fetchBranches();
+        const [branchData, categoryData] = await Promise.all([
+          fetchBranches(),
+          fetchCategories(),
+        ]);
         if (!ignore) {
-          setBranches(data.branches || []);
+          setBranches(branchData.branches || []);
+          if (categoryData.categories?.length) {
+            setCategories(categoryData.categories);
+          }
         }
       } catch (err) {
         if (!ignore) {
           setError(
-            `Could not load branches from the server (${err.message}). Make sure the Express server is running on port 5000.`
+            `Could not reach the backend server (${err.message}). Make sure Express is running on port 5000.`
           );
         }
       } finally {
-        if (!ignore) {
-          setLoadingBranches(false);
-        }
+        if (!ignore) setLoadingBranches(false);
       }
     }
 
-    loadBranches();
+    loadInitialMetadata();
     return () => {
       ignore = true;
     };
   }, []);
 
-  // 2. Load subjects whenever branch + semester are both selected.
+  // 3. Load subjects whenever Branch + Semester change.
   useEffect(() => {
     if (!selectedBranch || !selectedSemester) {
       setSubjects([]);
@@ -59,12 +117,11 @@ export default function App() {
     }
 
     let ignore = false;
-
     async function loadSubjects() {
       setLoadingSubjects(true);
       setError("");
       try {
-        const data = await fetchSubjects(selectedBranch, selectedSemester);
+        const data = await fetchV2Subjects(selectedBranch, selectedSemester);
         if (!ignore) {
           setSubjects(data.subjects || []);
         }
@@ -74,9 +131,7 @@ export default function App() {
           setError(`Failed to load subjects: ${err.message}`);
         }
       } finally {
-        if (!ignore) {
-          setLoadingSubjects(false);
-        }
+        if (!ignore) setLoadingSubjects(false);
       }
     }
 
@@ -84,68 +139,186 @@ export default function App() {
     return () => {
       ignore = true;
     };
-  }, [selectedBranch, selectedSemester]);
+  }, [selectedBranch, selectedSemester, refreshTick]);
 
-  // 3. Load year-wise papers whenever a subject is selected.
+  // 4. Load paginated resources whenever Subject, Category, Search, or Page changes.
   useEffect(() => {
     if (!selectedBranch || !selectedSemester || !selectedSubject) {
-      setPapers([]);
+      setResources([]);
+      setPagination(null);
       return;
     }
 
     let ignore = false;
-
-    async function loadPapers() {
-      setLoadingPapers(true);
+    async function loadResources() {
+      setLoadingResources(true);
       setError("");
       try {
-        const data = await fetchPapers({
+        const data = await fetchResources({
           branch: selectedBranch,
           semester: selectedSemester,
           subject: selectedSubject,
+          category: selectedCategory,
+          search: searchQuery.trim() || undefined,
+          page,
+          limit: 10,
         });
         if (!ignore) {
-          setPapers(data.papers || []);
+          setResources(data.resources || []);
+          setPagination(data.pagination || null);
         }
       } catch (err) {
         if (!ignore) {
-          setPapers([]);
-          setError(`Failed to load question papers: ${err.message}`);
+          setResources([]);
+          setPagination(null);
+          setError(`Failed to load resources: ${err.message}`);
         }
       } finally {
-        if (!ignore) {
-          setLoadingPapers(false);
-        }
+        if (!ignore) setLoadingResources(false);
       }
     }
 
-    loadPapers();
+    loadResources();
     return () => {
       ignore = true;
     };
-  }, [selectedBranch, selectedSemester, selectedSubject]);
+  }, [
+    selectedBranch,
+    selectedSemester,
+    selectedSubject,
+    selectedCategory,
+    searchQuery,
+    page,
+    refreshTick,
+  ]);
 
   function handleBranchChange(branchCode) {
     setSelectedBranch(branchCode);
     setSelectedSemester("");
     setSelectedSubject("");
+    setSearchQuery("");
+    setPage(1);
     setSubjects([]);
-    setPapers([]);
+    setResources([]);
+    setPagination(null);
   }
 
   function handleSemesterChange(semester) {
     setSelectedSemester(semester);
     setSelectedSubject("");
-    setPapers([]);
+    setSearchQuery("");
+    setPage(1);
+    setResources([]);
+    setPagination(null);
+  }
+
+  function handleSubjectChange(subjectName) {
+    setSelectedSubject(subjectName);
+    setSearchQuery("");
+    setPage(1);
+  }
+
+  function handleCategoryChange(category) {
+    setSelectedCategory(category);
+    setPage(1);
+  }
+
+  function handleSearchChange(value) {
+    setSearchQuery(value);
+    setPage(1);
+  }
+
+  function handleAuthSuccess(newToken, signedInUser) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+    setToken(newToken);
+    setUser(signedInUser);
+  }
+
+  function handleLogout() {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setToken("");
+    setUser(null);
+    setShowAdminPanel(false);
+    setEditingResource(null);
+  }
+
+  const triggerRefresh = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  async function handleDeleteResource(resource) {
+    if (!resource._id) return;
+    if (!window.confirm(`Delete "${resource.title}"?`)) return;
+
+    try {
+      await deleteResource(resource._id, token);
+      triggerRefresh();
+    } catch (err) {
+      setError(`Delete failed: ${err.message}`);
+    }
+  }
+
+  function handleEditResource(resource) {
+    setEditingResource(resource);
+    setShowAdminPanel(true);
   }
 
   const isFirstYear = selectedSemester === "1" || selectedSemester === "2";
+  const isAdmin = user?.role === "admin";
 
   return (
     <div className="container">
+      <div className="top-bar">
+        <span className="version-badge">NITA ExamBank V2</span>
+        <div className="auth-controls">
+          {user ? (
+            <>
+              <span className="user-pill">
+                {user.name} ({user.role})
+              </span>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => setShowAdminPanel((prev) => !prev)}
+                >
+                  {showAdminPanel ? "Hide Admin" : "Admin Panel"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => setShowAuthModal(true)}
+            >
+              Sign In / Sign Up
+            </button>
+          )}
+        </div>
+      </div>
+
       <Header />
 
       {error && <div className="error-banner">{error}</div>}
+
+      {isAdmin && showAdminPanel && (
+        <AdminPanel
+          token={token}
+          branches={branches}
+          categories={categories}
+          editingResource={editingResource}
+          onClearEdit={() => setEditingResource(null)}
+          onDataChanged={triggerRefresh}
+        />
+      )}
 
       <FilterControls
         branches={branches}
@@ -157,7 +330,7 @@ export default function App() {
         loadingSubjects={loadingSubjects}
         onBranchChange={handleBranchChange}
         onSemesterChange={handleSemesterChange}
-        onSubjectChange={setSelectedSubject}
+        onSubjectChange={handleSubjectChange}
       />
 
       {selectedBranch && isFirstYear && (
@@ -167,15 +340,39 @@ export default function App() {
         </p>
       )}
 
-      <PaperTable
+      {selectedSubject && (
+        <CategoryTabs
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={handleCategoryChange}
+        />
+      )}
+
+      <ResourceTable
         selectedBranch={selectedBranch}
         selectedSemester={selectedSemester}
         selectedSubject={selectedSubject}
+        selectedCategory={selectedCategory}
         subjectsCount={subjects.length}
         loadingSubjects={loadingSubjects}
-        loadingPapers={loadingPapers}
-        papers={papers}
+        loadingResources={loadingResources}
+        resources={resources}
+        pagination={pagination}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onPageChange={setPage}
+        isAdmin={isAdmin}
+        onEditResource={handleEditResource}
+        onDeleteResource={handleDeleteResource}
       />
+
+      {showAuthModal && (
+        <AuthModal
+          branches={branches}
+          onClose={() => setShowAuthModal(false)}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      )}
     </div>
   );
 }
