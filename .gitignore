@@ -4,4 +4,9 @@ server/.env
 server/uploads/*
 !server/uploads/.gitkeep
 client/dist/
+ml-service/.venv/
+ml-service/.env
+__pycache__/
+*.pyc
+.pytest_cache/
 .DS_Store
