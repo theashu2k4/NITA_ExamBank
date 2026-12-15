@@ -1,6 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+const ML_BASE = import.meta.env.VITE_ML_BASE_URL || "/ml";
 
-async function request(path, { method = "GET", body, token } = {}) {
+async function request(path, { method = "GET", body, token, baseUrl = API_BASE } = {}) {
   const headers = {};
   const isFormData = body instanceof FormData;
 
@@ -11,7 +12,7 @@ async function request(path, { method = "GET", body, token } = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
     body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
@@ -19,7 +20,7 @@ async function request(path, { method = "GET", body, token } = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(data.message || `Request failed (${response.status})`);
+    const error = new Error(data.detail || data.message || `Request failed (${response.status})`);
     error.status = response.status;
     throw error;
   }
@@ -102,4 +103,38 @@ export function updateResource(id, payload, token) {
 
 export function deleteResource(id, token) {
   return request(`/resources/${id}`, { method: "DELETE", token });
+}
+
+// Phase 2 ML Service (Python + FastAPI)
+export function searchSemanticQuestions({ q, topK = 5, subject }) {
+  const params = new URLSearchParams({ q, top_k: String(topK) });
+  if (subject) params.set("subject", subject);
+  return request(`/search?${params.toString()}`, { baseUrl: ML_BASE });
+}
+
+export function fetchTopicFrequency(subject) {
+  const suffix = subject ? `?subject=${encodeURIComponent(subject)}` : "";
+  return request(`/topic-frequency${suffix}`, { baseUrl: ML_BASE });
+}
+
+export function fetchMlMetrics() {
+  return request("/metrics", { baseUrl: ML_BASE });
+}
+
+export function extractPdfQuestions(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return request("/extract-questions", {
+    method: "POST",
+    body: formData,
+    baseUrl: ML_BASE,
+  });
+}
+
+export function analyzePyqQuestions({ questions, subject, year = 2025 }) {
+  return request("/analyze-topics", {
+    method: "POST",
+    body: { questions, subject, year },
+    baseUrl: ML_BASE,
+  });
 }

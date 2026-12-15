@@ -15,6 +15,10 @@ export default defineConfig({
         target: process.env.VITE_API_TARGET || "http://localhost:5000",
         changeOrigin: true,
       },
+      "/ml": {
+        target: process.env.VITE_ML_TARGET || "http://localhost:8000",
+        changeOrigin: true,
+      },
     },
   },
 });

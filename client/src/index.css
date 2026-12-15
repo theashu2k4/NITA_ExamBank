@@ -475,6 +475,120 @@ select:disabled {
   gap: 10px;
 }
 
+/* Phase 2 ML Insights Panel */
+.ml-panel {
+  background: #f5f9ff;
+  border: 1px solid #cfe0f5;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.ml-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.ml-card {
+  background: white;
+  border: 1px solid #e1e8f0;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.ml-card h3 {
+  font-size: 16px;
+  color: #00274f;
+  margin-bottom: 12px;
+}
+
+.ml-upload-card {
+  margin-top: 16px;
+}
+
+.ml-meta {
+  font-size: 12px;
+  color: #5a6a7a;
+  margin-top: 8px;
+}
+
+.ml-results {
+  list-style: none;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ml-result-item {
+  background: #f9fbfd;
+  border: 1px solid #e5ecf4;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.ml-result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ml-topic-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f5f8b;
+  margin-bottom: 4px;
+}
+
+.freq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.freq-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #2c3e50;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+
+.freq-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: #e9eff6;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.freq-bar-fill {
+  height: 100%;
+  background: #3498db;
+  border-radius: 4px;
+}
+
+.compact-select {
+  width: auto;
+  min-width: 170px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.checkbox-label {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* --- MOBILE RESPONSIVE MEDIA QUERIES --- */
 @media screen and (max-width: 800px) {
   body {

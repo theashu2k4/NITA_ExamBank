@@ -5,6 +5,7 @@ import CategoryTabs from "./components/CategoryTabs";
 import ResourceTable from "./components/ResourceTable";
 import AuthModal from "./components/AuthModal";
 import AdminPanel from "./components/AdminPanel";
+import MlInsightsPanel from "./components/MlInsightsPanel";
 import {
   deleteResource,
   fetchBranches,
@@ -47,6 +48,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [showMlPanel, setShowMlPanel] = useState(false);
   const [editingResource, setEditingResource] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -271,6 +273,13 @@ export default function App() {
       <div className="top-bar">
         <span className="version-badge">NITA ExamBank V2</span>
         <div className="auth-controls">
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => setShowMlPanel((prev) => !prev)}
+          >
+            {showMlPanel ? "Hide PYQ AI Insights" : "PYQ AI Insights"}
+          </button>
           {user ? (
             <>
               <span className="user-pill">
@@ -319,6 +328,8 @@ export default function App() {
           onDataChanged={triggerRefresh}
         />
       )}
+
+      {showMlPanel && <MlInsightsPanel selectedSubject={selectedSubject} />}
 
       <FilterControls
         branches={branches}
