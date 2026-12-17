@@ -191,11 +191,26 @@ async function getResources({
   };
 }
 
+async function getAllSubjects() {
+  if (isDatabaseConnected()) {
+    const subjects = await Subject.find({ isActive: true }, { branch: 1, semester: 1, name: 1, code: 1 })
+      .sort({ branch: 1, semester: 1, name: 1 })
+      .lean();
+    return { source: "mongodb", subjects };
+  }
+
+  const subjects = [...getFallbackV2Data().subjects].sort(
+    (a, b) => a.branch.localeCompare(b.branch) || a.semester - b.semester || a.name.localeCompare(b.name)
+  );
+  return { source: "legacy-fallback", subjects };
+}
+
 module.exports = {
   isDatabaseConnected,
   resolveLookupBranch,
   getBranches,
   getCategories,
   getSubjects,
+  getAllSubjects,
   getResources,
 };

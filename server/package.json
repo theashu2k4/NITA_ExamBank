@@ -8,6 +8,7 @@
     "dev": "node --watch index.js",
     "seed": "node seed.js",
     "seed:v2": "node seedV2.js",
+    "create-admin": "node createAdmin.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

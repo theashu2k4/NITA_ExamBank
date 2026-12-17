@@ -64,6 +64,20 @@ async function listV2Subjects(req, res, next) {
   }
 }
 
+async function listAllV2Subjects(_req, res, next) {
+  try {
+    const { source, subjects } = await resourceRepository.getAllSubjects();
+    res.json({
+      status: "ok",
+      source,
+      count: subjects.length,
+      subjects,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function listResources(req, res, next) {
   try {
     const branch = normalizeBranch(req.query.branch, { required: false });
@@ -274,6 +288,7 @@ async function deleteResource(req, res, next) {
 module.exports = {
   listCategories,
   listV2Subjects,
+  listAllV2Subjects,
   listResources,
   createResource,
   updateResource,

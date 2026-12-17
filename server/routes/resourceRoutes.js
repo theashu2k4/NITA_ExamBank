@@ -2,6 +2,7 @@ const express = require("express");
 const {
   listCategories,
   listV2Subjects,
+  listAllV2Subjects,
   listResources,
   createResource,
   updateResource,
@@ -17,6 +18,7 @@ const { uploadPdf } = require("../middleware/upload");
 const router = express.Router();
 
 router.get("/categories", listCategories);
+router.get("/v2/subjects/all", listAllV2Subjects);
 router.get("/v2/subjects", listV2Subjects);
 router.get("/resources", listResources);
 
