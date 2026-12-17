@@ -31,7 +31,7 @@ React + Vite Frontend (client/, :5173)
    - Supports **local PDF uploads** (`multer`, `.pdf`-only, `10 MB` cap, served at `/uploads/...` with automatic file cleanup) as well as **Google Drive URLs**.
 4. **Backend Engineering & Testing**
    - Compound & text indexes in Mongoose, pagination (`page`, `limit`), filtering, centralized error handling (`ValidationError`, `CastError`, `MulterError`, `11000`), and automated `node:test` + `supertest` integration tests.
-5. **Phase 2 AI/ML Service (`ml-service/`)**
+5. **ML Service (`ml-service/`)**
    - Extracts and cleans text from uploaded PYQ PDFs (stripping exam headers, marks tags, and page numbers).
    - Classifies questions into syllabus topics and aggregates historical topic frequencies by year.
    - Provides semantic question search using Sentence Transformers (`all-MiniLM-L6-v2`) and cosine similarity.
@@ -139,3 +139,7 @@ cd ml-service
 - `client/` — Standalone Vite + React frontend (build with `npm run build` -> `client/dist/`)
 - `server/` — Self-contained Express + Mongoose API (includes `server/data/notes-data.js`, `npm run seed`, and `npm run create-admin`)
 - `ml-service/` — Standalone Python + FastAPI ML service (`uvicorn app.main:app --port 8000`)
+
+---
+
+Built by **Ashutosh Chaubey** (NIT Agartala).

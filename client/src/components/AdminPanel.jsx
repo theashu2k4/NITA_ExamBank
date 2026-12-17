@@ -185,7 +185,7 @@ export default function AdminPanel({
 
       setFeedback({
         type: "success",
-        text: "AI auto-filled branch, semester, subject, year & exam type from the PDF. Review and click Save Resource.",
+        text: "Auto-filled branch, semester, subject, year & exam type from the PDF. Review and click Save Resource.",
       });
     } catch (err) {
       setFeedback({
@@ -455,8 +455,8 @@ export default function AdminPanel({
         <span className="hero-eyebrow">Admin Workspace</span>
         <h1>Manage Subjects &amp; Academic Resources</h1>
         <p>
-          Upload PDFs with AI auto-fill (single or bulk), link Google Drive files,
-          or manage curriculum subjects.
+          Upload PDFs with smart metadata auto-fill (single or bulk), link Google
+          Drive files, or manage curriculum subjects.
         </p>
       </div>
 
@@ -515,7 +515,7 @@ export default function AdminPanel({
                     className={`segmented-btn ${storageMode === "upload" ? "active" : ""}`}
                     onClick={() => setStorageMode("upload")}
                   >
-                    Upload PDF (AI Auto-Fill)
+                    Upload PDF (Smart Auto-Fill)
                   </button>
                   <button
                     type="button"
@@ -689,7 +689,7 @@ export default function AdminPanel({
           <div className="stacked-form">
             <div className="form-field">
               <label htmlFor="bulkPdfInput">
-                Select Multiple PDFs (AI reads Branch, Semester, Subject, Year &amp; Exam Type for every file)
+                Select Multiple PDFs (auto-detects Branch, Semester, Subject, Year &amp; Exam Type)
               </label>
               <input
                 id="bulkPdfInput"
@@ -702,7 +702,7 @@ export default function AdminPanel({
 
             {extractingBulk && (
               <p className="modal-subtitle">
-                Extracting metadata from PDFs with AI... please wait.
+                Parsing metadata from PDFs... please wait.
               </p>
             )}
 

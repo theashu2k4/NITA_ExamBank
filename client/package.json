@@ -2,6 +2,7 @@
   "name": "nita-exambank-client",
   "private": true,
   "version": "1.0.0",
+  "author": "Ashutosh Chaubey",
   "type": "module",
   "scripts": {
     "dev": "vite",

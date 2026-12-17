@@ -1,1 +1,1 @@
-"""NITA ExamBank Phase 2 ML Service package."""
+"""NITA ExamBank ML Service package."""

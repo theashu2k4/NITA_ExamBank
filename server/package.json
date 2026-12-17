@@ -2,6 +2,7 @@
   "name": "nita-exambank-server",
   "version": "1.0.0",
   "description": "Backend API and MongoDB seed tools for NITA ExamBank",
+  "author": "Ashutosh Chaubey",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

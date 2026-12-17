@@ -109,7 +109,7 @@ export function deleteResource(id, token) {
   return request(`/resources/${id}`, { method: "DELETE", token });
 }
 
-// Phase 2 ML Service (Python + FastAPI)
+// ML Service (Python + FastAPI)
 export function searchSemanticQuestions({ q, topK = 5, subject }) {
   const params = new URLSearchParams({ q, top_k: String(topK) });
   if (subject) params.set("subject", subject);
