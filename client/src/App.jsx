@@ -24,6 +24,25 @@ const DEFAULT_CATEGORIES = [
 ];
 const TOKEN_STORAGE_KEY = "nita_exambank_token";
 
+function BrandLogo() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+    </svg>
+  );
+}
+
 export default function App() {
   const [branches, setBranches] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -43,16 +62,14 @@ export default function App() {
   const [loadingResources, setLoadingResources] = useState(false);
   const [error, setError] = useState("");
 
-  // Auth & Admin state
+  // Navigation & Auth state
+  const [activeView, setActiveView] = useState("browse"); // 'browse' | 'ml' | 'admin'
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY) || "");
   const [user, setUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showAdminPanel, setShowAdminPanel] = useState(false);
-  const [showMlPanel, setShowMlPanel] = useState(false);
   const [editingResource, setEditingResource] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // 1. Restore signed-in session if a token is stored.
   useEffect(() => {
     if (!token) {
       setUser(null);
@@ -77,7 +94,6 @@ export default function App() {
     };
   }, [token]);
 
-  // 2. Load branches & categories once on mount.
   useEffect(() => {
     let ignore = false;
 
@@ -111,7 +127,6 @@ export default function App() {
     };
   }, []);
 
-  // 3. Load subjects whenever Branch + Semester change.
   useEffect(() => {
     if (!selectedBranch || !selectedSemester) {
       setSubjects([]);
@@ -143,7 +158,6 @@ export default function App() {
     };
   }, [selectedBranch, selectedSemester, refreshTick]);
 
-  // 4. Load paginated resources whenever Subject, Category, Search, or Page changes.
   useEffect(() => {
     if (!selectedBranch || !selectedSemester || !selectedSubject) {
       setResources([]);
@@ -240,8 +254,10 @@ export default function App() {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken("");
     setUser(null);
-    setShowAdminPanel(false);
     setEditingResource(null);
+    if (activeView === "admin") {
+      setActiveView("browse");
+    }
   }
 
   const triggerRefresh = useCallback(() => {
@@ -262,44 +278,67 @@ export default function App() {
 
   function handleEditResource(resource) {
     setEditingResource(resource);
-    setShowAdminPanel(true);
+    setActiveView("admin");
   }
 
-  const isFirstYear = selectedSemester === "1" || selectedSemester === "2";
   const isAdmin = user?.role === "admin";
+  const userInitial = user?.name ? user.name.trim()[0].toUpperCase() : "U";
 
   return (
-    <div className="container">
-      <div className="top-bar">
-        <span className="version-badge">NITA ExamBank V2</span>
-        <div className="auth-controls">
+    <div className="app-shell">
+      <nav className="navbar">
+        <div className="brand">
+          <div className="brand-mark">
+            <BrandLogo />
+          </div>
+          <div>
+            <div className="brand-name">NITA ExamBank</div>
+            <div className="brand-sub">Academic Archive</div>
+          </div>
+        </div>
+
+        <div className="nav-tabs" role="navigation" aria-label="Primary views">
           <button
             type="button"
-            className="secondary-btn"
-            onClick={() => setShowMlPanel((prev) => !prev)}
+            className={`nav-tab ${activeView === "browse" ? "active" : ""}`}
+            onClick={() => setActiveView("browse")}
           >
-            {showMlPanel ? "Hide PYQ AI Insights" : "PYQ AI Insights"}
+            Browse Resources
           </button>
+          <button
+            type="button"
+            className={`nav-tab ${activeView === "ml" ? "active" : ""}`}
+            onClick={() => setActiveView("ml")}
+          >
+            AI PYQ Search
+          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              className={`nav-tab ${activeView === "admin" ? "active" : ""}`}
+              onClick={() => setActiveView("admin")}
+            >
+              Admin Panel
+            </button>
+          )}
+        </div>
+
+        <div className="auth-controls">
           {user ? (
             <>
-              <span className="user-pill">
-                {user.name} ({user.role})
-              </span>
-              {isAdmin && (
-                <button
-                  type="button"
-                  className="secondary-btn"
-                  onClick={() => setShowAdminPanel((prev) => !prev)}
-                >
-                  {showAdminPanel ? "Hide Admin" : "Admin Panel"}
-                </button>
-              )}
+              <div className="user-chip">
+                <span className="user-avatar">{userInitial}</span>
+                <span className="user-name">{user.name}</span>
+                <span className={`role-badge ${isAdmin ? "admin" : ""}`}>
+                  {user.role}
+                </span>
+              </div>
               <button
                 type="button"
-                className="secondary-btn"
+                className="secondary-btn small-btn"
                 onClick={handleLogout}
               >
-                Logout
+                Sign Out
               </button>
             </>
           ) : (
@@ -308,74 +347,76 @@ export default function App() {
               className="primary-btn"
               onClick={() => setShowAuthModal(true)}
             >
-              Sign In / Sign Up
+              Sign In
             </button>
           )}
         </div>
-      </div>
+      </nav>
 
-      <Header />
+      <main className="main-content">
+        {error && <div className="error-banner">{error}</div>}
 
-      {error && <div className="error-banner">{error}</div>}
+        {activeView === "browse" && (
+          <>
+            <Header />
 
-      {isAdmin && showAdminPanel && (
-        <AdminPanel
-          token={token}
-          branches={branches}
-          categories={categories}
-          editingResource={editingResource}
-          onClearEdit={() => setEditingResource(null)}
-          onDataChanged={triggerRefresh}
-        />
-      )}
+            <FilterControls
+              branches={branches}
+              selectedBranch={selectedBranch}
+              selectedSemester={selectedSemester}
+              selectedSubject={selectedSubject}
+              subjects={subjects}
+              loadingBranches={loadingBranches}
+              loadingSubjects={loadingSubjects}
+              onBranchChange={handleBranchChange}
+              onSemesterChange={handleSemesterChange}
+              onSubjectChange={handleSubjectChange}
+            />
 
-      {showMlPanel && <MlInsightsPanel selectedSubject={selectedSubject} />}
+            {selectedSubject && (
+              <CategoryTabs
+                categories={categories}
+                selectedCategory={selectedCategory}
+                onSelectCategory={handleCategoryChange}
+              />
+            )}
 
-      <FilterControls
-        branches={branches}
-        selectedBranch={selectedBranch}
-        selectedSemester={selectedSemester}
-        selectedSubject={selectedSubject}
-        subjects={subjects}
-        loadingBranches={loadingBranches}
-        loadingSubjects={loadingSubjects}
-        onBranchChange={handleBranchChange}
-        onSemesterChange={handleSemesterChange}
-        onSubjectChange={handleSubjectChange}
-      />
+            <ResourceTable
+              selectedBranch={selectedBranch}
+              selectedSemester={selectedSemester}
+              selectedSubject={selectedSubject}
+              selectedCategory={selectedCategory}
+              subjectsCount={subjects.length}
+              loadingSubjects={loadingSubjects}
+              loadingResources={loadingResources}
+              resources={resources}
+              pagination={pagination}
+              searchQuery={searchQuery}
+              onSearchChange={handleSearchChange}
+              onSelectCategory={handleCategoryChange}
+              onPageChange={setPage}
+              isAdmin={isAdmin}
+              onEditResource={handleEditResource}
+              onDeleteResource={handleDeleteResource}
+            />
+          </>
+        )}
 
-      {selectedBranch && isFirstYear && (
-        <p className="common-note">
-          Showing <strong>Common</strong> first-year subjects (shared across all
-          branches).
-        </p>
-      )}
+        {activeView === "ml" && (
+          <MlInsightsPanel selectedSubject={selectedSubject} />
+        )}
 
-      {selectedSubject && (
-        <CategoryTabs
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={handleCategoryChange}
-        />
-      )}
-
-      <ResourceTable
-        selectedBranch={selectedBranch}
-        selectedSemester={selectedSemester}
-        selectedSubject={selectedSubject}
-        selectedCategory={selectedCategory}
-        subjectsCount={subjects.length}
-        loadingSubjects={loadingSubjects}
-        loadingResources={loadingResources}
-        resources={resources}
-        pagination={pagination}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        onPageChange={setPage}
-        isAdmin={isAdmin}
-        onEditResource={handleEditResource}
-        onDeleteResource={handleDeleteResource}
-      />
+        {activeView === "admin" && isAdmin && (
+          <AdminPanel
+            token={token}
+            branches={branches}
+            categories={categories}
+            editingResource={editingResource}
+            onClearEdit={() => setEditingResource(null)}
+            onDataChanged={triggerRefresh}
+          />
+        )}
+      </main>
 
       {showAuthModal && (
         <AuthModal

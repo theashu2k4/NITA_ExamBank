@@ -42,6 +42,10 @@ export function fetchV2Subjects(branch, semester) {
   return request(`/v2/subjects?${params.toString()}`);
 }
 
+export function fetchAllV2Subjects() {
+  return request("/v2/subjects/all");
+}
+
 export function fetchResources({
   branch,
   semester,
@@ -135,6 +139,28 @@ export function analyzePyqQuestions({ questions, subject, year = 2025 }) {
   return request("/analyze-topics", {
     method: "POST",
     body: { questions, subject, year },
+    baseUrl: ML_BASE,
+  });
+}
+
+export function extractPdfMetadata(file, knownSubjects = []) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (knownSubjects.length > 0) {
+    formData.append(
+      "known_subjects_json",
+      JSON.stringify(
+        knownSubjects.map((s) => ({
+          branch: s.branch,
+          semester: s.semester,
+          name: s.name,
+        }))
+      )
+    );
+  }
+  return request("/extract-metadata", {
+    method: "POST",
+    body: formData,
     baseUrl: ML_BASE,
   });
 }

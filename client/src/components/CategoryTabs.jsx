@@ -1,3 +1,11 @@
+const CATEGORY_LABELS = {
+  PYQ: "Previous Year Papers",
+  Notes: "Notes",
+  Assignment: "Assignments",
+  "Class Test": "Class Tests",
+  "Lab Manual": "Lab Manuals",
+};
+
 export default function CategoryTabs({
   categories,
   selectedCategory,
@@ -5,7 +13,6 @@ export default function CategoryTabs({
 }) {
   return (
     <div className="category-section">
-      <span className="section-label">Resource Category:</span>
       <div className="category-tabs" role="tablist" aria-label="Resource categories">
         {categories.map((category) => {
           const isActive = category === selectedCategory;
@@ -18,7 +25,7 @@ export default function CategoryTabs({
               className={`category-tab ${isActive ? "active" : ""}`}
               onClick={() => onSelectCategory(category)}
             >
-              {category}
+              {CATEGORY_LABELS[category] || category}
             </button>
           );
         })}

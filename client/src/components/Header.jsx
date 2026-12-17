@@ -1,12 +1,12 @@
 export default function Header() {
   return (
-    <header>
-      <h1>NITA ExamBank</h1>
-      <h4>(Your one-stop hub for all the PYQs you need to score smarter)</h4>
+    <div className="hero">
+      <span className="hero-eyebrow">NIT Agartala • Academic Resource Portal</span>
+      <h1>Find Question Papers, Notes &amp; Lab Manuals</h1>
       <p>
-        Select your branch, semester, and subject to access the Previous Year
-        Question Papers
+        Select your branch, semester, and subject to download verified previous
+        year papers and study materials.
       </p>
-    </header>
+    </div>
   );
 }

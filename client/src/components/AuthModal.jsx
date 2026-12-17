@@ -6,6 +6,7 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [branch, setBranch] = useState("");
   const [semester, setSemester] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -38,34 +39,48 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-card">
         <div className="modal-header">
-          <h2>{mode === "login" ? "Sign In" : "Student Sign Up"}</h2>
+          <div>
+            <h2>{mode === "login" ? "Welcome back" : "Create Student Account"}</h2>
+            <p className="modal-subtitle">
+              {mode === "login"
+                ? "Sign in to access your NITA ExamBank account."
+                : "Register with your email to save your branch & semester."}
+            </p>
+          </div>
           <button
             type="button"
             className="close-btn"
             onClick={onClose}
-            aria-label="Close authentication modal"
+            aria-label="Close modal"
           >
             &times;
           </button>
         </div>
 
-        <div className="auth-switch">
+        <div className="segmented-control">
           <button
             type="button"
-            className={`category-tab ${mode === "login" ? "active" : ""}`}
+            className={`segmented-btn ${mode === "login" ? "active" : ""}`}
             onClick={() => {
               setMode("login");
               setError("");
             }}
           >
-            Login
+            Sign In
           </button>
           <button
             type="button"
-            className={`category-tab ${mode === "register" ? "active" : ""}`}
+            className={`segmented-btn ${mode === "register" ? "active" : ""}`}
             onClick={() => {
               setMode("register");
               setError("");
@@ -77,7 +92,7 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
 
         {error && <div className="error-banner">{error}</div>}
 
-        <form onSubmit={handleSubmit} className="stacked-form">
+        <form onSubmit={handleSubmit} className="auth-form">
           {mode === "register" && (
             <div className="form-field">
               <label htmlFor="authName">Full Name</label>
@@ -94,28 +109,39 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
           )}
 
           <div className="form-field">
-            <label htmlFor="authEmail">Email</label>
+            <label htmlFor="authEmail">Email Address</label>
             <input
               id="authEmail"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@nita.ac.in"
+              placeholder="you@nita.ac.in"
             />
           </div>
 
           <div className="form-field">
             <label htmlFor="authPassword">Password</label>
-            <input
-              id="authPassword"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-            />
+            <div className="password-input-wrap">
+              <input
+                id="authPassword"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
           </div>
 
           {mode === "register" && (
@@ -145,7 +171,7 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
                   <option value="">Select</option>
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                     <option key={sem} value={sem}>
-                      {sem}
+                      Sem {sem}
                     </option>
                   ))}
                 </select>
@@ -153,12 +179,16 @@ export default function AuthModal({ branches, onClose, onAuthSuccess }) {
             </div>
           )}
 
-          <button type="submit" className="primary-btn" disabled={submitting}>
+          <button
+            type="submit"
+            className="primary-btn full-width auth-submit"
+            disabled={submitting}
+          >
             {submitting
               ? "Please wait..."
               : mode === "login"
                 ? "Sign In"
-                : "Create Student Account"}
+                : "Create Account"}
           </button>
         </form>
       </div>

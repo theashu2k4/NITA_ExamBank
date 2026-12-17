@@ -7,17 +7,23 @@ import {
   searchSemanticQuestions,
 } from "../api/examBankApi";
 
+const DEMO_QUERIES = [
+  "Banker algorithm deadlock avoidance",
+  "Nernst equation electrode potential",
+  "AVL tree LL and RR rotations",
+  "BCNF functional dependencies",
+];
+
 export default function MlInsightsPanel({ selectedSubject }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterBySubject, setFilterBySubject] = useState(Boolean(selectedSubject));
   const [searchResults, setSearchResults] = useState([]);
-  const [searchBackend, setSearchBackend] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
 
   const [freqSubject, setFreqSubject] = useState(selectedSubject || "");
   const [frequencyData, setFrequencyData] = useState(null);
 
   const [pdfFile, setPdfFile] = useState(null);
-  const [extractedQuestions, setExtractedQuestions] = useState([]);
   const [topicPredictions, setTopicPredictions] = useState([]);
 
   const [metrics, setMetrics] = useState(null);
@@ -46,7 +52,7 @@ export default function MlInsightsPanel({ selectedSubject }) {
       } catch (err) {
         if (!ignore) {
           setError(
-            `ML service unreachable (${err.message}). Start FastAPI on port 8000 (uvicorn app.main:app --port 8000).`
+            `AI service is offline (${err.message}). Make sure FastAPI is running on port 8000.`
           );
         }
       }
@@ -57,24 +63,28 @@ export default function MlInsightsPanel({ selectedSubject }) {
     };
   }, [freqSubject]);
 
-  async function handleSemanticSearch(e) {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
+  async function runSearch(queryText) {
+    if (!queryText.trim()) return;
     setBusy(true);
     setError("");
+    setHasSearched(true);
     try {
       const data = await searchSemanticQuestions({
-        q: searchQuery.trim(),
+        q: queryText.trim(),
         topK: 5,
         subject: filterBySubject && selectedSubject ? selectedSubject : undefined,
       });
       setSearchResults(data.results || []);
-      setSearchBackend(data.backend || "");
     } catch (err) {
-      setError(`Semantic search failed: ${err.message}`);
+      setError(`Search failed: ${err.message}`);
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleSemanticSearch(e) {
+    e.preventDefault();
+    runSearch(searchQuery);
   }
 
   async function handlePdfAnalyze(e) {
@@ -85,7 +95,6 @@ export default function MlInsightsPanel({ selectedSubject }) {
     try {
       const extracted = await extractPdfQuestions(pdfFile);
       const questions = extracted.questions || [];
-      setExtractedQuestions(questions);
 
       if (questions.length > 0) {
         const analyzed = await analyzePyqQuestions({
@@ -96,6 +105,7 @@ export default function MlInsightsPanel({ selectedSubject }) {
         setTopicPredictions(analyzed.predictions || []);
       } else {
         setTopicPredictions([]);
+        setError("No readable text questions were found inside this PDF.");
       }
     } catch (err) {
       setError(`PDF analysis failed: ${err.message}`);
@@ -108,15 +118,14 @@ export default function MlInsightsPanel({ selectedSubject }) {
     frequencyData?.topics?.reduce((m, t) => Math.max(m, t.total_count), 1) || 1;
 
   return (
-    <section className="ml-panel">
-      <div className="admin-header">
-        <h2>PYQ Intelligence &amp; Semantic Search (FastAPI ML)</h2>
-        {metrics && (
-          <span className="version-badge">
-            Classifier Acc: {(metrics.classification.accuracy * 100).toFixed(0)}% |
-            Search MRR: {metrics.semantic_search.mrr}
-          </span>
-        )}
+    <section>
+      <div className="hero">
+        <span className="hero-eyebrow">Smart Study Assistant</span>
+        <h1>AI PYQ Search &amp; Topic Trends</h1>
+        <p>
+          Search past exam questions by meaning, inspect high-frequency syllabus
+          topics, or classify questions from a PYQ PDF.
+        </p>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -124,36 +133,50 @@ export default function MlInsightsPanel({ selectedSubject }) {
       <div className="ml-grid">
         <div className="ml-card">
           <h3>Semantic Question Search</h3>
+          <div className="example-chips">
+            {DEMO_QUERIES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                className="example-chip"
+                onClick={() => {
+                  setSearchQuery(example);
+                  runSearch(example);
+                }}
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+
           <form onSubmit={handleSemanticSearch} className="stacked-form">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="e.g., how does banker algorithm avoid deadlock"
+              placeholder="Ask about any topic or question..."
               required
             />
-            <div className="search-row">
-              {selectedSubject && (
+            <div className="results-toolbar">
+              {selectedSubject ? (
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={filterBySubject}
                     onChange={(e) => setFilterBySubject(e.target.checked)}
-                  />{" "}
-                  Restrict to {selectedSubject}
+                  />
+                  Only in {selectedSubject}
                 </label>
+              ) : (
+                <span />
               )}
               <button type="submit" className="primary-btn" disabled={busy}>
-                Search
+                {busy ? "Searching..." : "Search PYQs"}
               </button>
             </div>
           </form>
 
-          {searchBackend && (
-            <p className="ml-meta">Encoder: {searchBackend}</p>
-          )}
-
-          {searchResults.length > 0 && (
+          {searchResults.length > 0 ? (
             <ul className="ml-results">
               {searchResults.map((item) => (
                 <li key={item.id} className="ml-result-item">
@@ -161,21 +184,26 @@ export default function MlInsightsPanel({ selectedSubject }) {
                     <strong>
                       {item.subject} ({item.year} • {item.exam_type})
                     </strong>
-                    <span className="source-badge">
-                      Score: {item.score.toFixed(3)}
+                    <span className="meta-pill year">
+                      {Math.round(Math.max(0, item.score) * 100)}% match
                     </span>
                   </div>
-                  <div className="ml-topic-tag">Topic: {item.topic}</div>
+                  <div className="ml-topic-tag">{item.topic}</div>
                   <p>{item.question}</p>
                 </li>
               ))}
             </ul>
+          ) : (
+            hasSearched &&
+            !busy && (
+              <p className="modal-subtitle">No matching questions found for that query.</p>
+            )
           )}
         </div>
 
         <div className="ml-card">
-          <div className="modal-header">
-            <h3>Historical Topic Frequency</h3>
+          <div className="panel-header">
+            <h3>Topic Frequency by Year</h3>
             <select
               className="compact-select"
               value={freqSubject}
@@ -195,11 +223,11 @@ export default function MlInsightsPanel({ selectedSubject }) {
           {frequencyData?.topics?.length ? (
             <div className="freq-list">
               {frequencyData.topics.map((t) => (
-                <div key={t.topic} className="freq-row">
+                <div key={t.topic}>
                   <div className="freq-label">
                     <span>{t.topic}</span>
                     <span>
-                      {t.total_count} (
+                      <strong>{t.total_count}</strong> (
                       {Object.entries(t.yearly_counts)
                         .map(([yr, c]) => `${yr}: ${c}`)
                         .join(", ")}
@@ -218,16 +246,16 @@ export default function MlInsightsPanel({ selectedSubject }) {
               ))}
             </div>
           ) : (
-            <p className="status-message">
-              No topic-frequency records match this subject yet.
+            <p className="modal-subtitle">
+              Select a subject from the dropdown to inspect historical topic trends.
             </p>
           )}
         </div>
       </div>
 
       <div className="ml-card ml-upload-card">
-        <h3>Extract &amp; Classify Questions From a PYQ PDF</h3>
-        <form onSubmit={handlePdfAnalyze} className="search-row">
+        <h3>Analyze a Question Paper PDF</h3>
+        <form onSubmit={handlePdfAnalyze} className="results-toolbar">
           <input
             type="file"
             accept="application/pdf,.pdf"
@@ -244,9 +272,9 @@ export default function MlInsightsPanel({ selectedSubject }) {
             {topicPredictions.map((pred, idx) => (
               <li key={idx} className="ml-result-item">
                 <div className="ml-result-top">
-                  <strong>Q{idx + 1}</strong>
-                  <span className="source-badge">
-                    {pred.predicted_topic} ({(pred.confidence * 100).toFixed(1)}%)
+                  <strong>Question {idx + 1}</strong>
+                  <span className="meta-pill">
+                    {pred.predicted_topic} ({(pred.confidence * 100).toFixed(0)}%)
                   </span>
                 </div>
                 <p>{pred.question}</p>
@@ -254,14 +282,25 @@ export default function MlInsightsPanel({ selectedSubject }) {
             ))}
           </ul>
         ) : (
-          extractedQuestions.length === 0 && (
-            <p className="ml-meta">
-              Upload any text-based PYQ PDF to strip exam headers, segment questions,
-              and predict syllabus topics.
-            </p>
-          )
+          <p className="modal-subtitle">
+            Upload any text-based PYQ PDF to extract individual questions and predict their syllabus topics.
+          </p>
         )}
       </div>
+
+      {metrics && (
+        <div className="ml-footer-metrics">
+          <span>
+            Topic Classifier: TF-IDF + Logistic Regression (Accuracy{" "}
+            {(metrics.classification.accuracy * 100).toFixed(0)}%, Macro F1{" "}
+            {metrics.classification.macro_f1})
+          </span>
+          <span>
+            Semantic Retrieval: {metrics.semantic_search.backend} (MRR{" "}
+            {metrics.semantic_search.mrr})
+          </span>
+        </div>
+      )}
     </section>
   );
 }
