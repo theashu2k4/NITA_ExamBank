@@ -127,7 +127,7 @@ npm test
 cd client
 npm run build
 
-# Python ML API tests (6 tests) and model evaluation
+# Python ML API tests (8 tests) and model evaluation
 cd ml-service
 .venv\Scripts\python -m pytest -v
 .venv\Scripts\python eval/evaluate_models.py
@@ -135,5 +135,7 @@ cd ml-service
 
 ---
 
-## Legacy Baseline Note
-The original static v1 files (`index.html`, `style.css`, `script.js`, `notes-data.js`) and `server/models/Paper.js` are preserved for reference until live MongoDB Atlas seeding is finalized.
+## Deployment Structure
+- `client/` — Standalone Vite + React frontend (build with `npm run build` -> `client/dist/`)
+- `server/` — Self-contained Express + Mongoose API (includes `server/data/notes-data.js`, `npm run seed`, and `npm run create-admin`)
+- `ml-service/` — Standalone Python + FastAPI ML service (`uvicorn app.main:app --port 8000`)
