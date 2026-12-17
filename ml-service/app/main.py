@@ -1,9 +1,11 @@
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+import json
 from pydantic import BaseModel, Field
 
 from .classifier import TopicClassifier
 from .extractor import extract_text_from_pdf_bytes
+from .metadata_extractor import extract_metadata_from_text
 from .preprocessor import clean_exam_text, segment_questions
 from .semantic_search import SemanticSearchEngine
 
@@ -142,4 +144,55 @@ def model_metrics():
         "status": "ok",
         "classification": classifier.evaluate(),
         "semantic_search": search_engine.evaluate(k=3),
+    }
+
+
+@app.post("/ml/extract-metadata")
+async def extract_metadata(
+    file: UploadFile | None = File(default=None),
+    raw_text: str | None = Form(default=None),
+    filename: str = Form(default=""),
+    known_subjects_json: str = Form(default=""),
+):
+    if file is None and not raw_text:
+        raise HTTPException(
+            status_code=400,
+            detail="Provide either a PDF 'file' upload or 'raw_text'.",
+        )
+
+    known_subjects = []
+    if known_subjects_json:
+        try:
+            parsed = json.loads(known_subjects_json)
+            if isinstance(parsed, list):
+                known_subjects = parsed
+        except json.JSONDecodeError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid known_subjects_json: {exc}",
+            ) from exc
+
+    extracted_text = raw_text or ""
+    effective_name = filename or (file.filename if file else "")
+
+    if file is not None:
+        if not (file.filename or "").lower().endswith(".pdf"):
+            raise HTTPException(status_code=400, detail="Only .pdf files are supported.")
+        pdf_bytes = await file.read()
+        try:
+            extraction = extract_text_from_pdf_bytes(pdf_bytes)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        extracted_text = extraction["raw_text"]
+
+    metadata = extract_metadata_from_text(
+        raw_text=extracted_text,
+        filename=effective_name,
+        known_subjects=known_subjects,
+    )
+
+    return {
+        "status": "ok",
+        "filename": effective_name,
+        "metadata": metadata,
     }

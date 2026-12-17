@@ -152,3 +152,49 @@ def test_semantic_search_and_metrics():
     metrics = metrics_res.json()
     assert metrics["classification"]["accuracy"] >= 0.7
     assert metrics["semantic_search"]["mrr"] >= 0.7
+
+
+def test_extract_metadata_from_pdf_header():
+    pdf_bytes = build_valid_pdf_bytes(
+        [
+            "NATIONAL INSTITUTE OF TECHNOLOGY AGARTALA",
+            "B.Tech 3rd Semester Electronics and Instrumentation Engineering",
+            "MID TERM EXAMINATION 2024",
+            "Subject: Network Theory",
+            "1. State and prove Thevenin theorem for linear networks.",
+        ]
+    )
+    res = client.post(
+        "/ml/extract-metadata",
+        files={"file": ("eie_sem3_nt.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert res.status_code == 200
+    meta = res.json()["metadata"]
+    assert meta["branch"] == "EIE"
+    assert meta["semester"] == 3
+    assert meta["year"] == 2024
+    assert meta["exam_type"] == "Mid Term"
+    assert meta["category"] == "PYQ"
+    assert meta["subject"] == "Network Theory"
+
+
+def test_extract_metadata_applies_common_for_first_year():
+    pdf_bytes = build_valid_pdf_bytes(
+        [
+            "NIT AGARTALA END TERM EXAMINATION 2025",
+            "1st Semester CSE",
+            "Subject: Engineering Chemistry",
+            "1. Derive Nernst equation for single electrode potential.",
+        ]
+    )
+    res = client.post(
+        "/ml/extract-metadata",
+        files={"file": ("chem_end_2025.pdf", pdf_bytes, "application/pdf")},
+    )
+    assert res.status_code == 200
+    meta = res.json()["metadata"]
+    assert meta["branch"] == "Common"
+    assert meta["semester"] == 1
+    assert meta["year"] == 2025
+    assert meta["exam_type"] == "End Term"
+    assert meta["subject"] == "Engineering Chemistry"
