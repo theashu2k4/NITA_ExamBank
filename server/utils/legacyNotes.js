@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-const LEGACY_DATA_PATH = path.resolve(__dirname, "..", "..", "notes-data.js");
+const LEGACY_DATA_PATH = path.resolve(__dirname, "..", "data", "notes-data.js");
 
 const BRANCHES = [
   { code: "CSE", name: "Computer Science and Engineering" },
@@ -35,42 +35,8 @@ function normalizeLink(value) {
 }
 
 /**
- * Flattens notesData[branch][semester][subject][year] into an array of
- * Paper documents ready for MongoDB or offline fallback queries.
- */
-function buildPaperDocuments(notesData) {
-  const documents = [];
-  let activeLinksCount = 0;
-
-  for (const [branch, semesters] of Object.entries(notesData)) {
-    for (const [semester, subjects] of Object.entries(semesters)) {
-      for (const [subject, years] of Object.entries(subjects)) {
-        for (const [year, exams] of Object.entries(years)) {
-          const midTermUrl = normalizeLink(exams["Mid Term"]);
-          const endTermUrl = normalizeLink(exams["End Term"]);
-
-          if (midTermUrl) activeLinksCount++;
-          if (endTermUrl) activeLinksCount++;
-
-          documents.push({
-            branch: branch.trim(),
-            semester: Number(semester),
-            subject: subject.trim(),
-            year: Number(year),
-            midTermUrl,
-            endTermUrl,
-          });
-        }
-      }
-    }
-  }
-
-  return { documents, activeLinksCount };
-}
-
-/**
  * Builds normalized V2 Subject (204) and active PYQ Resource (153) payloads
- * from legacy notes-data.js without altering any existing static data.
+ * from server/data/notes-data.js.
  */
 function buildV2SeedPayloads(notesData) {
   const subjects = [];
@@ -140,6 +106,5 @@ module.exports = {
   VALID_BRANCH_CODES,
   loadLegacyNotesData,
   normalizeLink,
-  buildPaperDocuments,
   buildV2SeedPayloads,
 };

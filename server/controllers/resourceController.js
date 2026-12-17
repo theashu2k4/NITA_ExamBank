@@ -32,6 +32,15 @@ async function removeOwnedUpload(resource) {
   }
 }
 
+function listBranches(_req, res) {
+  const branches = resourceRepository.getBranches();
+  res.json({
+    status: "ok",
+    count: branches.length,
+    branches,
+  });
+}
+
 function listCategories(_req, res) {
   const categories = resourceRepository.getCategories();
   res.json({
@@ -286,6 +295,7 @@ async function deleteResource(req, res, next) {
 }
 
 module.exports = {
+  listBranches,
   listCategories,
   listV2Subjects,
   listAllV2Subjects,

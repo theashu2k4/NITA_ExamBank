@@ -2,7 +2,6 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const Subject = require("../models/Subject");
 const Resource = require("../models/Resource");
-const Paper = require("../models/Paper");
 
 function matchesFilter(doc, filter = {}) {
   if (!filter || Object.keys(filter).length === 0) return true;
@@ -207,7 +206,6 @@ function installInMemoryMongoose() {
     users: [],
     subjects: [],
     resources: [],
-    papers: [],
   };
 
   const originalReadyState = Object.getOwnPropertyDescriptor(mongoose.connection, "readyState");
@@ -259,7 +257,6 @@ function installInMemoryMongoose() {
         throw duplicateErr();
       }
     }),
-    attachModelMock(Paper, stores.papers),
   ];
 
   return () => {

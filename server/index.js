@@ -3,10 +3,8 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const { connectMongo } = require("./config/db");
-const Paper = require("./models/Paper");
 const Subject = require("./models/Subject");
 const Resource = require("./models/Resource");
-const paperRoutes = require("./routes/paperRoutes");
 const resourceRoutes = require("./routes/resourceRoutes");
 const authRoutes = require("./routes/authRoutes");
 const subjectRoutes = require("./routes/subjectRoutes");
@@ -26,19 +24,17 @@ app.use("/uploads", express.static(UPLOADS_DIR));
 app.get("/api/health", async (_req, res, next) => {
   try {
     const isConnected = mongoose.connection.readyState === 1;
-    const [paperCount, subjectCount, resourceCount] = isConnected
+    const [subjectCount, resourceCount] = isConnected
       ? await Promise.all([
-          Paper.countDocuments(),
           Subject.countDocuments(),
           Resource.countDocuments(),
         ])
-      : [0, 0, 0];
+      : [0, 0];
 
     res.json({
       status: "ok",
       database: isConnected ? "connected" : "disconnected",
       dataSource: isConnected ? "mongodb" : "legacy-fallback",
-      paperCount,
       subjectCount,
       resourceCount,
     });
@@ -47,10 +43,9 @@ app.get("/api/health", async (_req, res, next) => {
   }
 });
 
-// REST API routes (legacy PYQ routes + V2 auth, subjects, and multi-category resources)
+// REST API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/subjects", subjectRoutes);
-app.use("/api", paperRoutes);
 app.use("/api", resourceRoutes);
 
 // 404 and centralized error handlers

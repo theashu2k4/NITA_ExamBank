@@ -142,6 +142,12 @@ describe("NITA ExamBank V2 API", () => {
       assert.equal(res.body.resourceCount, 3);
     });
 
+    it("returns all 9 NIT Agartala branches on GET /api/branches", async () => {
+      const res = await request(app).get("/api/branches");
+      assert.equal(res.status, 200);
+      assert.equal(res.body.count, 9);
+    });
+
     it("applies Semester 1-2 Common rule on /api/v2/subjects and /api/resources", async () => {
       const subRes = await request(app).get("/api/v2/subjects?branch=CSE&semester=1");
       assert.equal(subRes.status, 200);
